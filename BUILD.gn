@@ -1908,7 +1908,7 @@ dist_zip("electron_mksnapshot_zip") {
   if (is_mac && v8_snapshot_toolchain != default_toolchain) {
     flatten = true
   }
-  if (is_linux && is_official_build) {
+  if (is_linux && is_official_build && current_toolchain == default_toolchain) {
     data_deps += [
       ":strip_libEGL_shlib",
       ":strip_libGLESv2_shlib",
@@ -2118,27 +2118,32 @@ if (is_linux && is_official_build) {
     deps = [ "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan" ]
   }
 
-  strip_binary("strip_mksnapshot_binary") {
-    _binary_path = rebase_path(
-            get_label_info(
-                    ":v8_context_snapshot_generator($v8_snapshot_toolchain)",
-                    "root_out_dir") + "/mksnapshot",
-            root_build_dir)
-    binary_input = "$root_out_dir/$_binary_path"
-    symbol_output = "$root_out_dir/debug/${_binary_path}.debug"
-    compress_debug_sections = true
-    deps = mksnapshot_deps
-  }
+  # Strip snapshot tools only in the packaging toolchain. Their paths are
+  # relative to root_build_dir; in a secondary toolchain, root_out_dir would
+  # add the toolchain directory a second time.
+  if (current_toolchain == default_toolchain) {
+    strip_binary("strip_mksnapshot_binary") {
+      _binary_path = rebase_path(
+              get_label_info(
+                      ":v8_context_snapshot_generator($v8_snapshot_toolchain)",
+                      "root_out_dir") + "/mksnapshot",
+              root_build_dir)
+      binary_input = "$root_out_dir/$_binary_path"
+      symbol_output = "$root_out_dir/debug/${_binary_path}.debug"
+      compress_debug_sections = true
+      deps = mksnapshot_deps
+    }
 
-  strip_binary("strip_v8_context_snapshot_generator_binary") {
-    _binary_path = rebase_path(
-            get_label_info(
-                    ":v8_context_snapshot_generator($v8_snapshot_toolchain)",
-                    "root_out_dir") + "/v8_context_snapshot_generator",
-            root_build_dir)
-    binary_input = "$root_out_dir/$_binary_path"
-    symbol_output = "$root_out_dir/debug/${_binary_path}.debug"
-    compress_debug_sections = true
-    deps = mksnapshot_deps
+    strip_binary("strip_v8_context_snapshot_generator_binary") {
+      _binary_path = rebase_path(
+              get_label_info(
+                      ":v8_context_snapshot_generator($v8_snapshot_toolchain)",
+                      "root_out_dir") + "/v8_context_snapshot_generator",
+              root_build_dir)
+      binary_input = "$root_out_dir/$_binary_path"
+      symbol_output = "$root_out_dir/debug/${_binary_path}.debug"
+      compress_debug_sections = true
+      deps = mksnapshot_deps
+    }
   }
 }
